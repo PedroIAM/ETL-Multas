@@ -36,10 +36,18 @@ except Exception as error:
 qtd_registros = len(df_multas_sujas)
 qtd_df_validos = len(df_multas_valido)
 qtd_df_invalidos = len(df_multas_invalido)
+taxa_dados = (qtd_df_invalidos / qtd_registros) * 100
 
 logging.info(f"Registros inicial: {qtd_registros}")
 logging.info(f"Registros Válidos: {qtd_df_validos}")
 logging.info(f"Registros Inválidos: {qtd_df_invalidos}")
+if taxa_dados > 15:
+    logging.warning("Taxa de rejeição acima da média esperada!")
+    logging.warning(f"Taxa de rejeição: {taxa_dados}")
+else:
+    logging.info("Taxa de rejeição aceita!")
+    logging.info(f'Taxa de rejeição: {taxa_dados}')
+
 
 #Criando Função Organização de formatos Etapa
 def organizando_formatacao(df):
@@ -50,16 +58,19 @@ def organizando_formatacao(df):
         df[coluna] = df[coluna].str.lower().str.strip() 
     return df
 
-#Criando Função Definindo Tipo da coluna
 
+#Criando Função Definindo Tipo da coluna
 def definicao_funcao(df):
+    df = df.copy()
     colunas_numeric = ['ano_veiculo']
     colunas_date = ['data_multa','data_pagamento']
-
     for coluna in colunas_numeric:
         df[coluna] = pd.to_numeric(df[coluna])
-    #for colunas in colunas_date:
-     #   df[colunas] = pd.to_numeric(df[colunas])
+    for colunas in colunas_date:
+        df[colunas] = pd.to_datetime(df[colunas],format='mixed',errors='coerce')
+    return df
+
+
 
 #Definindo Função Principal de Etapas
 def proxima_etapa(etapa,funcao,*args):
@@ -77,7 +88,5 @@ def proxima_etapa(etapa,funcao,*args):
 
 #Declarando Parametros para funções
 etapa_tratando_formatacao = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_sujas)
-etapa_definindo_tipo = proxima_etapa('Definindo Type Colunas',definicao_funcao,df_multas_valido)
-print(df_multas_valido.info())
-print(df_multas_valido)
+df_multas_valido = proxima_etapa('Definindo Type Colunas', definicao_funcao, df_multas_valido)
 
