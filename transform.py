@@ -52,6 +52,14 @@ def organizando_formatacao(df):
 
 #Criando Função Definindo Tipo da coluna
 
+def definicao_funcao(df):
+    colunas_numeric = ['ano_veiculo']
+    colunas_date = ['data_multa','data_pagamento']
+
+    for coluna in colunas_numeric:
+        df[coluna] = pd.to_numeric(df[coluna])
+    #for colunas in colunas_date:
+     #   df[colunas] = pd.to_numeric(df[colunas])
 
 #Definindo Função Principal de Etapas
 def proxima_etapa(etapa,funcao,*args):
@@ -69,6 +77,7 @@ def proxima_etapa(etapa,funcao,*args):
 
 #Declarando Parametros para funções
 etapa_tratando_formatacao = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_sujas)
+etapa_definindo_tipo = proxima_etapa('Definindo Type Colunas',definicao_funcao,df_multas_valido)
 print(df_multas_valido.info())
-print(df_multas_valido.columns)
+print(df_multas_valido)
 
