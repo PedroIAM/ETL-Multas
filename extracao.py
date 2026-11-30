@@ -4,7 +4,7 @@ import pandas as pd
 #Leitura do CSV
 nome_arquivo = "multas_transito_bronze.csv"
 
-logging.info("Iniciando Pipeline")
+logging.info("=-=-=-=-Iniciando Pipeline-=-=-=-=")
 
 #Fazendo Leitura e filtrando dados que vou tratar
 try:
