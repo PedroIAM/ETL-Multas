@@ -90,4 +90,3 @@ def proxima_etapa(etapa,funcao,*args):
 #Declarando Parametros para funções
 etapa_tratando_formatacao = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_sujas)
 df_multas_valido = proxima_etapa('Definindo Type Colunas', definicao_funcao, df_multas_valido)
-
