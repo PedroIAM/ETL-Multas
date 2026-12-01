@@ -1,8 +1,9 @@
 import pandas as pd
 from sqlalchemy import create_engine,text
-import chamando_logging
+from chamando_logging import logging
 from dotenv import load_dotenv
 import os
+
 
 load_dotenv()
 
@@ -13,12 +14,34 @@ port = os.getenv('porta')
 host = os.getenv('host')
 db = os.getenv('db')
 
+#Iniciando processo de Carregamento no Dataware House
+multas_validas = pd.read_csv("multas_validas_silver.csv")
+multas_invalidas = pd.read_csv("multas_invalidas_analytics.csv")
+
 engine = create_engine(f"postgresql+psycopg2://{usuario}:{senha}@{host}:{port}/{db}")
 
-with engine.begin() as conect:
-    variavel = conect.execute(text(
-        """SELECT * FROM multas_transito_selecao"""
-    )
-    )
-print(variavel.fetchall().head(5))
+registros_validos = multas_validas.to_dict(orient='records')
+registros_invalidos = multas_invalidas.to_dict(orient='records')
 
+
+def subindo_dados_validos():
+    with engine.begin() as conect:
+        conect.execute(text(f"""INSERT INTO multas_validas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa
+        data_pagamento,motivo_multa,valor_multa,gravidade,orgao_autuador,estado)
+        VALUES(:id_multa,:placa_veiculo,:modelo_veiculo,:ano_veiculo,:tipo_veiculo,:cpf_proprietario,:data_multa,:status_pagamento,:hora_multa
+        :data_pagamento,:motivo_multa,:valor_multa,:gravidade,:orgao_autuador,:estado)
+        ON CONFICLT (id_multa)
+        DO UPDATE SET
+        status_pagamento = EXCLUDED.status_pagamento,
+        data_pagamento = EXCLUDED.data_pagamento,
+        """))
+
+def proxima_etapa(nome,funcao):
+    logging.info(f"Iniciando Etapa: {nome}")
+    try:
+        resultado = funcao()
+        logging.info(f"Etapa {nome} Concluída com Sucesso!")
+        return resultado
+    except Exception as erro:
+        logging.exception(f"Erro na etapa: {nome} - {erro}")
+        raise
