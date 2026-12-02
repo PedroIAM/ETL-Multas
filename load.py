@@ -1,6 +1,7 @@
 import pandas as pd
 from sqlalchemy import create_engine,text
 from chamando_logging import logging
+from transform import taxa_dados
 from dotenv import load_dotenv
 import os
 
@@ -62,4 +63,7 @@ def proxima_etapa(nome,funcao):
         raise
 
 carregando_dados_validos = proxima_etapa("Subindo dados válidos para DataWareHouse",subindo_dados_validos)
-carregando_dados_invalidos = proxima_etapa("Subindo dados inválidos para Revisão",subindo_dados_invalidos)
+if taxa_dados > 15:
+    carregando_dados_invalidos = proxima_etapa("Subindo dados inválidos para Revisão",subindo_dados_invalidos)
+else:
+      logging.info("Taxa de rejeição Aceita, dados inválidos não serão carregados")
