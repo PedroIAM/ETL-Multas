@@ -4,54 +4,8 @@ from chamando_logging import logging
 #Leitura CSV
 df_multas_sujas = pd.read_csv("multas_transito_bronze.csv")
 
-#Filtrando Colunas Validas e Invalidas
-try:
-    logging.info("Iniciando Etapa: Filtrando colunas")
-    tratamento = (
-    df_multas_sujas['id_multa'].isnull() |
-    df_multas_sujas['id_multa'].duplicated() |
-    df_multas_sujas['placa_veiculo'].isnull() |
-    df_multas_sujas['tipo_veiculo'].isnull() |
-    df_multas_sujas['cpf_proprietario'].isnull() |
-    df_multas_sujas['cpf_proprietario'].duplicated() |
-    df_multas_sujas['data_multa'].isnull() |
-    df_multas_sujas['status_pagamento'].isnull() |
-    df_multas_sujas['hora_multa'].isnull() |
-    df_multas_sujas['motivo_multa'].isnull() |
-    df_multas_sujas['valor_multa'].isnull() |
-    df_multas_sujas['gravidade'].isnull() |
-    df_multas_sujas['orgao_autuador'].isnull() |
-    df_multas_sujas['estado'].isnull()   |
-    (df_multas_sujas['cpf_proprietario'].str.len() > 14)
-    )
 
 
-    #Variavel pra guardar DF valido & invalido
-    df_multas_valido = df_multas_sujas[~tratamento].copy()
-    df_multas_invalido = df_multas_sujas[tratamento].copy()
-    logging.info("Etapa: Filtrando Colunas Concluída")
-except Exception as error:
-    logging.exception("Erro na etapa: Filtrando colunas válidas e inválidas")
-    raise
-
-qtd_registros = len(df_multas_sujas)
-qtd_df_validos = len(df_multas_valido)
-qtd_df_invalidos = len(df_multas_invalido)
-taxa_dados = (qtd_df_invalidos / qtd_registros) * 100
-
-logging.info(f"Registros inicial: {qtd_registros}")
-logging.info(f"Registros Válidos: {qtd_df_validos}")
-logging.info(f"Registros Inválidos: {qtd_df_invalidos}")
-
-#Verificação de Taxa de Rejeição
-if taxa_dados > 15:
-    logging.warning("Taxa de rejeição acima da média esperada!")
-    logging.warning(f"Taxa de rejeição: {taxa_dados}")
-    df_multas_invalido.to_csv("multas_invalidas_analytics.csv",index=False)
-    logging.warning("CSV multas inválidas baixado para revisão!")
-else:
-    logging.info("Taxa de rejeição aceita!")
-    logging.info(f'Taxa de rejeição: {taxa_dados}')
 
 
 #Criando Função Organização de formatos Etapa
@@ -89,6 +43,55 @@ def proxima_etapa(etapa,funcao,*args):
     except Exception as erro:
         logging.exception(f"Erro na etapa: {funcao} - {erro}")
         raise
+
+#Filtrando Colunas Validas e Invalidas
+try:
+    logging.info("Iniciando Etapa: Filtrando colunas")
+    tratamento = (
+    df_multas_sujas['id_multa'].isnull() |
+    df_multas_sujas['id_multa'].duplicated() |
+    df_multas_sujas['placa_veiculo'].isnull() |
+    df_multas_sujas['tipo_veiculo'].isnull() |
+    df_multas_sujas['cpf_proprietario'].isnull() |
+    df_multas_sujas['data_multa'].isnull() |
+    df_multas_sujas['status_pagamento'].isnull() |
+    df_multas_sujas['hora_multa'].isnull() |
+    df_multas_sujas['motivo_multa'].isnull() |
+    df_multas_sujas['valor_multa'].isnull() |
+    df_multas_sujas['gravidade'].isnull() |
+    df_multas_sujas['orgao_autuador'].isnull() |
+    df_multas_sujas['estado'].isnull()   |
+    (df_multas_sujas['cpf_proprietario'].str.len() == 14)
+    )
+
+
+    #Variavel pra guardar DF valido & invalido
+    df_multas_valido = df_multas_sujas[~tratamento].copy()
+    df_multas_invalido = df_multas_sujas[tratamento].copy()
+    logging.info("Etapa: Filtrando Colunas Concluída")
+except Exception as error:
+    logging.exception("Erro na etapa: Filtrando colunas válidas e inválidas")
+    raise
+
+#Mostrando status da filtragem
+qtd_registros = len(df_multas_sujas)
+qtd_df_validos = len(df_multas_valido)
+qtd_df_invalidos = len(df_multas_invalido)
+taxa_dados = (qtd_df_invalidos / qtd_registros) * 100
+
+logging.info(f"Registros inicial: {qtd_registros}")
+logging.info(f"Registros Válidos: {qtd_df_validos}")
+logging.info(f"Registros Inválidos: {qtd_df_invalidos}")
+
+#Verificação de Taxa de Rejeição
+if taxa_dados > 15:
+    logging.warning("Taxa de rejeição acima da média esperada!")
+    logging.warning(f"Taxa de rejeição: {taxa_dados}")
+    df_multas_invalido.to_csv("multas_invalidas_analytics.csv",index=False)
+    logging.warning("CSV multas inválidas baixado para revisão!")
+else:
+    logging.info("Taxa de rejeição aceita!")
+    logging.info(f'Taxa de rejeição: {taxa_dados}')
 
 
 #Declarando Parametros para funções
