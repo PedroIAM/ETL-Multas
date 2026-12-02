@@ -26,15 +26,30 @@ registros_invalidos = multas_invalidas.to_dict(orient='records')
 
 def subindo_dados_validos():
     with engine.begin() as conect:
-        conect.execute(text(f"""INSERT INTO multas_validas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa
+        conect.execute(text(f"""INSERT INTO multas_validas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa,
         data_pagamento,motivo_multa,valor_multa,gravidade,orgao_autuador,estado)
-        VALUES(:id_multa,:placa_veiculo,:modelo_veiculo,:ano_veiculo,:tipo_veiculo,:cpf_proprietario,:data_multa,:status_pagamento,:hora_multa
+        VALUES(:id_multa,:placa_veiculo,:modelo_veiculo,:ano_veiculo,:tipo_veiculo,:cpf_proprietario,:data_multa,:status_pagamento,:hora_multa,
         :data_pagamento,:motivo_multa,:valor_multa,:gravidade,:orgao_autuador,:estado)
-        ON CONFICLT (id_multa)
+        ON CONFLICT (id_multa)
         DO UPDATE SET
         status_pagamento = EXCLUDED.status_pagamento,
-        data_pagamento = EXCLUDED.data_pagamento,
-        """))
+        data_pagamento = EXCLUDED.data_pagamento
+        WHERE
+        multas_validas.status_pagamento IS DISTINCT FROM EXCLUDED.status_pagamento OR
+        multas_validas.data_pagamento IS DISTINCT FROM EXCLUDED.data_pagamento
+
+        """),
+        registros_validos)
+
+def subindo_dados_invalidos():
+        with engine.begin() as conect:
+                     conect.execute(text(f"""INSERT INTO multas_invalidas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa,
+        data_pagamento,motivo_multa,valor_multa,gravidade,orgao_autuador,estado)
+        VALUES(:id_multa,:placa_veiculo,:modelo_veiculo,:ano_veiculo,:tipo_veiculo,:cpf_proprietario,:data_multa,:status_pagamento,:hora_multa,
+        :data_pagamento,:motivo_multa,:valor_multa,:gravidade,:orgao_autuador,:estado)
+        """),
+        registros_invalidos)
+
 
 def proxima_etapa(nome,funcao):
     logging.info(f"Iniciando Etapa: {nome}")
@@ -45,3 +60,6 @@ def proxima_etapa(nome,funcao):
     except Exception as erro:
         logging.exception(f"Erro na etapa: {nome} - {erro}")
         raise
+
+carregando_dados_validos = proxima_etapa("Subindo dados válidos para DataWareHouse",subindo_dados_validos)
+carregando_dados_invalidos = proxima_etapa("Subindo dados inválidos para Revisão",subindo_dados_invalidos)
