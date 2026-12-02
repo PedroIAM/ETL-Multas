@@ -2,11 +2,11 @@ import pandas as pd
 from chamando_logging import logging
 
 #Leitura CSV
-df_multas_sujas = pd.read_csv("multas_transito_bronze_2.csv")
+df_multas_sujas = pd.read_csv("multas_transito_bronze.csv")
 
 #Filtrando Colunas Validas e Invalidas
 try:
-    logging.info("Iniciando Etapa: Filtrando colunas  ")
+    logging.info("Iniciando Etapa: Filtrando colunas")
     tratamento = (
     df_multas_sujas['id_multa'].isnull() |
     df_multas_sujas['id_multa'].duplicated() |
@@ -27,11 +27,11 @@ try:
 
 
     #Variavel pra guardar DF valido & invalido
-    df_multas_valido = df_multas_sujas[~tratamento]
-    df_multas_invalido = df_multas_sujas[tratamento]
+    df_multas_valido = df_multas_sujas[~tratamento].copy()
+    df_multas_invalido = df_multas_sujas[tratamento].copy()
     logging.info("Etapa: Filtrando Colunas Concluída")
 except Exception as error:
-    logging.exception("Erro na etapa: Filtrando colunas válidas")
+    logging.exception("Erro na etapa: Filtrando colunas válidas e inválidas")
     raise
 
 qtd_registros = len(df_multas_sujas)
@@ -42,10 +42,13 @@ taxa_dados = (qtd_df_invalidos / qtd_registros) * 100
 logging.info(f"Registros inicial: {qtd_registros}")
 logging.info(f"Registros Válidos: {qtd_df_validos}")
 logging.info(f"Registros Inválidos: {qtd_df_invalidos}")
+
+#Verificação de Taxa de Rejeição
 if taxa_dados > 15:
     logging.warning("Taxa de rejeição acima da média esperada!")
     logging.warning(f"Taxa de rejeição: {taxa_dados}")
     df_multas_invalido.to_csv("multas_invalidas_analytics.csv",index=False)
+    logging.warning("CSV multas inválidas baixado para revisão!")
 else:
     logging.info("Taxa de rejeição aceita!")
     logging.info(f'Taxa de rejeição: {taxa_dados}')
@@ -89,7 +92,7 @@ def proxima_etapa(etapa,funcao,*args):
 
 
 #Declarando Parametros para funções
-etapa_tratando_formatacao = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_sujas)
+df_multas_valido = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_valido)
 df_multas_valido = proxima_etapa('Definindo Type Colunas', definicao_funcao, df_multas_valido)
 df_multas_valido.to_csv('multas_validas_silver.csv',index=False)
 

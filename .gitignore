@@ -1,6 +1,6 @@
 Data Lake/
 .env
+multas_transito.csv
 multas_transito_bronze.csv
-multas_transito_bronze_2.csv
 multas_invalidas_analytics.csv
 multas_validas_silver.csv
