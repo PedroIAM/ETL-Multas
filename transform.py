@@ -21,10 +21,15 @@ def organizando_formatacao(df):
 #Criando Função Definindo Tipo da coluna
 def definicao_funcao(df):
     df = df.copy()
-    colunas_numeric = ['ano_veiculo']
+    colunas_numeric = ['ano_veiculo','valor_multa']
     colunas_date = ['data_multa','data_pagamento']
+    df['valor_multa'] = df['valor_multa'].str.replace("-","",regex=False)
+    df['valor_multa'] = df['valor_multa'].str.replace("BRL","",regex=False)
+    df['valor_multa'] = df['valor_multa'].str.replace("R$","",regex=False)
+    df['valor_multa'] = df['valor_multa'].str.replace(",",".",regex=False).str.strip()
+
     for coluna in colunas_numeric:
-        df[coluna] = pd.to_numeric(df[coluna])
+        df[coluna] = pd.to_numeric(df[coluna],errors='coerce')
     for colunas in colunas_date:
         df[colunas] = pd.to_datetime(df[colunas],format='mixed',errors='coerce')
     return df
@@ -44,6 +49,10 @@ def proxima_etapa(etapa,funcao,*args):
         logging.exception(f"Erro na etapa: {funcao} - {erro}")
         raise
 
+#Declarando Parametros para funções
+df_multas_sujas = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_sujas)
+df_multas_sujas = proxima_etapa('Definindo Type Colunas', definicao_funcao, df_multas_sujas)
+
 #Filtrando Colunas Validas e Invalidas
 try:
     logging.info("Iniciando Etapa: Filtrando colunas")
@@ -61,7 +70,9 @@ try:
     df_multas_sujas['gravidade'].isnull() |
     df_multas_sujas['orgao_autuador'].isnull() |
     df_multas_sujas['estado'].isnull()   |
-    (df_multas_sujas['cpf_proprietario'].str.len() == 14)
+    (df_multas_sujas['cpf_proprietario'].str.len() != 14) |
+    (df_multas_sujas['valor_multa'] > 20000) |
+    (df_multas_sujas['valor_multa'] < 1)
     )
 
 
@@ -94,8 +105,5 @@ else:
     logging.info(f'Taxa de rejeição: {taxa_dados}')
 
 
-#Declarando Parametros para funções
-df_multas_valido = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_valido)
-df_multas_valido = proxima_etapa('Definindo Type Colunas', definicao_funcao, df_multas_valido)
 df_multas_valido.to_csv('multas_validas_silver.csv',index=False)
 
