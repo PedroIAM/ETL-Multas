@@ -4,10 +4,6 @@ from chamando_logging import logging
 #Leitura CSV
 df_multas_sujas = pd.read_csv("multas_transito_bronze.csv")
 
-
-
-
-
 #Criando Função Organização de formatos Etapa
 def organizando_formatacao(df):
     df.columns = df.columns.str.lower().str.strip()
@@ -34,6 +30,17 @@ def definicao_funcao(df):
         df[colunas] = pd.to_datetime(df[colunas],format='mixed',errors='coerce')
     return df
 
+#Padronizando colunas com .map
+def padronização(df):
+    mapa_status_pagamento_status = {'paga': 'pago','1': 'pago','liquidada': 'pago','pago': 'pago','quitada': 'pago','parcelada': 'pago','cancelado': 'pago'
+                                    ,'anulada': 'pago','suspensa': 'pago','cancelada': 'pago','em aberto': 'pendente', 'pend.':'pendente','em atraso': 'pendente'
+                                    ,'vencido':'pendente','vencida':'pendente','atrasada':'pendente','em recurso':'pendente','pendente':'pendente'}
+    mapa_gravidade_status = {'gravissima': 'gravíssima','media':'média','gravíssma':'gravíssima','baixa':'leve','medio':'média','mediana':'média','grav':'grave','muito grave':'gravíssima',
+                             'gravissíma':'gravíssima','lev':'leve','gravee':'grave','leve':'leve','grave':'grave','média':'média','alta':'grave','gravíssima':'gravíssima','gravisima':'gravíssima'}
+
+    df['status_pagamento'] = df['status_pagamento'].map(mapa_status_pagamento_status)
+    df['gravidade'] = df['gravidade'].map(mapa_gravidade_status)
+    return df
 
 
 #Definindo Função Principal de Etapas
@@ -52,6 +59,7 @@ def proxima_etapa(etapa,funcao,*args):
 #Declarando Parametros para funções
 df_multas_sujas = proxima_etapa('Formatação de colunas',organizando_formatacao,df_multas_sujas)
 df_multas_sujas = proxima_etapa('Definindo Type Colunas', definicao_funcao, df_multas_sujas)
+df_multas_sujas = proxima_etapa('Padronização De Colunas', padronização,df_multas_sujas)
 
 #Filtrando Colunas Validas e Invalidas
 try:
@@ -69,7 +77,7 @@ try:
     df_multas_sujas['valor_multa'].isnull() |
     df_multas_sujas['gravidade'].isnull() |
     df_multas_sujas['orgao_autuador'].isnull() |
-    df_multas_sujas['estado'].isnull()   |
+    df_multas_sujas['estado'].isnull()  |
     (df_multas_sujas['cpf_proprietario'].str.len() != 14) |
     (df_multas_sujas['valor_multa'] > 20000) |
     (df_multas_sujas['valor_multa'] < 1)

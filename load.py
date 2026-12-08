@@ -25,7 +25,7 @@ multas_validas = multas_validas.astype(object).where(multas_validas.notna(), Non
 engine = create_engine(f"postgresql+psycopg2://{usuario}:{senha}@{host}:{port}/{db}")
 
 registros_validos = multas_validas.to_dict(orient='records')
-registros_invalidos = multas_invalidas.to_dict(orient='records')
+
 
 
 def subindo_dados_validos():
