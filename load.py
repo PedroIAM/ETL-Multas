@@ -17,7 +17,10 @@ db = os.getenv('db')
 
 #Iniciando processo de Carregamento no Dataware House
 multas_validas = pd.read_csv("multas_validas_silver.csv")
-multas_invalidas = pd.read_csv("multas_invalidas_analytics.csv")
+
+# NaN > None 
+multas_validas = multas_validas.astype(object).where(multas_validas.notna(), None)
+
 
 engine = create_engine(f"postgresql+psycopg2://{usuario}:{senha}@{host}:{port}/{db}")
 
@@ -64,6 +67,9 @@ def proxima_etapa(nome,funcao):
 
 carregando_dados_validos = proxima_etapa("Subindo dados válidos para DataWareHouse",subindo_dados_validos)
 if taxa_dados > 15:
+    multas_invalidas = pd.read_csv("multas_invalidas_analytics.csv")
+    multas_invalidas = multas_invalidas.astype(object).where(multas_invalidas.notna(), None)
+    registros_invalidos = multas_invalidas.to_dict(orient='records')
     carregando_dados_invalidos = proxima_etapa("Subindo dados inválidos para Revisão",subindo_dados_invalidos)
 else:
       logging.info("Taxa de rejeição Aceita, dados inválidos não serão carregados")
