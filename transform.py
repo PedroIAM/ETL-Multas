@@ -32,14 +32,18 @@ def definicao_funcao(df):
 
 #Padronizando colunas com .map
 def padronização(df):
-    mapa_status_pagamento_status = {'paga': 'pago','1': 'pago','liquidada': 'pago','pago': 'pago','quitada': 'pago','parcelada': 'pago','cancelado': 'pago'
-                                    ,'anulada': 'pago','suspensa': 'pago','cancelada': 'pago','em aberto': 'pendente', 'pend.':'pendente','em atraso': 'pendente'
+    mapa_status_pagamento_status = {'paga': 'pago','1': 'pago','liquidada': 'pago','pago': 'pago','quitada': 'pago','parcelada': 'pago','cancelado': 'cancelado'
+                                    ,'anulada': 'cancelado','suspensa': 'cancelado','cancelada': 'cancelado','em aberto': 'pendente', 'pend.':'pendente','em atraso': 'pendente'
                                     ,'vencido':'pendente','vencida':'pendente','atrasada':'pendente','em recurso':'pendente','pendente':'pendente'}
     mapa_gravidade_status = {'gravissima': 'gravíssima','media':'média','gravíssma':'gravíssima','baixa':'leve','medio':'média','mediana':'média','grav':'grave','muito grave':'gravíssima',
-                             'gravissíma':'gravíssima','lev':'leve','gravee':'grave','leve':'leve','grave':'grave','média':'média','alta':'grave','gravíssima':'gravíssima','gravisima':'gravíssima'}
-
+                           'gravissíma':'gravíssima','lev':'leve','gravee':'grave','leve':'leve','grave':'grave','média':'média','alta':'grave','gravíssima':'gravíssima','gravisima':'gravíssima'}
+    mapa_tipo_veiculo = {'veículo de passeio': 'automóvel','automovel': 'automóvel','carro':'automóvel','caminhonete':'caminhão','passeio':'automóvel','cam.':'caminhão',
+                         'truck':'caminhão','utilitário':'automóvel','pickup':'picape','picape':'picape','camionete':'picape','automóvel':'automóvel','onibus':'ônibus',
+                         'motoneta':'motocicleta','motocicleta':'motocicleta','motocicl.':'motocicleta','van':'van','caminhão':'caminhão','moto':'motocicleta','auto':'automóvel',
+                         'pick-up':'picape','ônibus':'ônibus'}
     df['status_pagamento'] = df['status_pagamento'].map(mapa_status_pagamento_status)
     df['gravidade'] = df['gravidade'].map(mapa_gravidade_status)
+    df['tipo_veiculo'] = df['tipo_veiculo'].map(mapa_tipo_veiculo)
     return df
 
 
@@ -80,7 +84,14 @@ try:
     df_multas_sujas['estado'].isnull()  |
     (df_multas_sujas['cpf_proprietario'].str.len() != 14) |
     (df_multas_sujas['valor_multa'] > 20000) |
-    (df_multas_sujas['valor_multa'] < 1)
+    (df_multas_sujas['valor_multa'] < 1) |
+    (df_multas_sujas['ano_veiculo'] > 2027) |
+    (df_multas_sujas['data_multa'] > '2026-12-09') |
+    (df_multas_sujas['data_pagamento'] < df_multas_sujas['data_multa']) |
+    ((df_multas_sujas['status_pagamento'] == 'pago') & (df_multas_sujas['data_pagamento'].isnull())) |
+    ((df_multas_sujas['status_pagamento'] == 'cancelado') & (df_multas_sujas['data_pagamento'].notna())) |
+    ((df_multas_sujas['status_pagamento'] == 'pendente') & (df_multas_sujas['data_pagamento'].notna())) |
+    (df_multas_sujas['placa_veiculo'].str.len() > 7)
     )
 
 
