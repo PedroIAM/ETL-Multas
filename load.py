@@ -1,7 +1,6 @@
 import pandas as pd
 from sqlalchemy import create_engine,text
 from chamando_logging import logging
-from transform import taxa_dados
 from dotenv import load_dotenv
 import os
 
@@ -17,6 +16,8 @@ db = os.getenv('db')
 
 #Iniciando processo de Carregamento no Dataware House
 multas_validas = pd.read_csv("multas_validas_silver.csv")
+multas_invalidas = pd.read_csv("multas_invalidas_analytics.csv")
+multas_invalidas = multas_invalidas.astype(object).where(multas_invalidas.notna(), None)
 
 # NaN > None 
 multas_validas = multas_validas.astype(object).where(multas_validas.notna(), None)
@@ -24,7 +25,9 @@ multas_validas = multas_validas.astype(object).where(multas_validas.notna(), Non
 
 engine = create_engine(f"postgresql+psycopg2://{usuario}:{senha}@{host}:{port}/{db}")
 
+#Transformando Dadaframe em Dicionarios
 registros_validos = multas_validas.to_dict(orient='records')
+registros_invalidos = multas_invalidas.to_dict(orient='records')
 
 
 
@@ -49,7 +52,7 @@ def subindo_dados_validos():
 
 def subindo_dados_invalidos():
         with engine.begin() as conect:
-                     conect.execute(text(f"""INSERT INTO multas_invalidas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa,
+                     conect.execute(text("""INSERT INTO multas_invalidas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa,
         data_pagamento,motivo_multa,valor_multa,gravidade,orgao_autuador,estado)
         VALUES(:id_multa,:placa_veiculo,:modelo_veiculo,:ano_veiculo,:tipo_veiculo,:cpf_proprietario,:data_multa,:status_pagamento,:hora_multa,
         :data_pagamento,:motivo_multa,:valor_multa,:gravidade,:orgao_autuador,:estado)
@@ -68,13 +71,6 @@ def proxima_etapa(nome,funcao):
         raise
 
 qtd_modificados = proxima_etapa("Subindo dados válidos para DataWareHouse",subindo_dados_validos)
+carregando_dados_invalidos = proxima_etapa("Subindo dados inválidos para Revisão",subindo_dados_invalidos)
 logging.info(f"Registros inseridos/atualizados: {qtd_modificados}")
 
-
-if taxa_dados > 15:
-    multas_invalidas = pd.read_csv("multas_invalidas_analytics.csv")
-    multas_invalidas = multas_invalidas.astype(object).where(multas_invalidas.notna(), None)
-    registros_invalidos = multas_invalidas.to_dict(orient='records')
-    carregando_dados_invalidos = proxima_etapa("Subindo dados inválidos para Revisão",subindo_dados_invalidos)
-else:
-      logging.info("Taxa de rejeição Aceita, dados inválidos não serão carregados")

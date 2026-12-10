@@ -116,12 +116,11 @@ logging.info(f"Registros Inválidos: {qtd_df_invalidos}")
 if taxa_dados > 15:
     logging.warning("Taxa de rejeição acima da média esperada!")
     logging.warning(f"Taxa de rejeição: {taxa_dados}")
-    df_multas_invalido.to_csv("multas_invalidas_analytics.csv",index=False)
-    logging.warning("CSV multas inválidas baixado para revisão!")
 else:
     logging.info("Taxa de rejeição aceita!")
     logging.info(f'Taxa de rejeição: {taxa_dados}')
 
 
+df_multas_invalido.to_csv("multas_invalidas_analytics.csv",index=False)
 df_multas_valido.to_csv('multas_validas_silver.csv',index=False)
 
