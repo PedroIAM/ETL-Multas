@@ -30,7 +30,7 @@ registros_validos = multas_validas.to_dict(orient='records')
 
 def subindo_dados_validos():
     with engine.begin() as conect:
-        conect.execute(text(f"""INSERT INTO multas_validas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa,
+        registros_modificados = conect.execute(text("""INSERT INTO multas_validas(id_multa,placa_veiculo,modelo_veiculo,ano_veiculo,tipo_veiculo,cpf_proprietario,data_multa,status_pagamento,hora_multa,
         data_pagamento,motivo_multa,valor_multa,gravidade,orgao_autuador,estado)
         VALUES(:id_multa,:placa_veiculo,:modelo_veiculo,:ano_veiculo,:tipo_veiculo,:cpf_proprietario,:data_multa,:status_pagamento,:hora_multa,
         :data_pagamento,:motivo_multa,:valor_multa,:gravidade,:orgao_autuador,:estado)
@@ -44,6 +44,8 @@ def subindo_dados_validos():
 
         """),
         registros_validos)
+        return registros_modificados.rowcount
+
 
 def subindo_dados_invalidos():
         with engine.begin() as conect:
@@ -65,7 +67,10 @@ def proxima_etapa(nome,funcao):
         logging.exception(f"Erro na etapa: {nome} - {erro}")
         raise
 
-carregando_dados_validos = proxima_etapa("Subindo dados válidos para DataWareHouse",subindo_dados_validos)
+qtd_modificados = proxima_etapa("Subindo dados válidos para DataWareHouse",subindo_dados_validos)
+logging.info(f"Registros inseridos/atualizados: {qtd_modificados}")
+
+
 if taxa_dados > 15:
     multas_invalidas = pd.read_csv("multas_invalidas_analytics.csv")
     multas_invalidas = multas_invalidas.astype(object).where(multas_invalidas.notna(), None)

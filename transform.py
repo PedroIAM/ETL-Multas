@@ -2,7 +2,7 @@ import pandas as pd
 from chamando_logging import logging
 
 #Leitura CSV
-df_multas_sujas = pd.read_csv("multas_transito_bronze.csv")
+df_multas_sujas = pd.read_csv("multas_transito_bronze.csv", dtype=str)
 
 #Criando Função Organização de formatos Etapa
 def organizando_formatacao(df):
@@ -19,7 +19,6 @@ def definicao_funcao(df):
     df = df.copy()
     colunas_numeric = ['ano_veiculo','valor_multa']
     colunas_date = ['data_multa','data_pagamento']
-    df['valor_multa'] = df['valor_multa'].str.replace("-","",regex=False)
     df['valor_multa'] = df['valor_multa'].str.replace("BRL","",regex=False)
     df['valor_multa'] = df['valor_multa'].str.replace("R$","",regex=False)
     df['valor_multa'] = df['valor_multa'].str.replace(",",".",regex=False).str.strip()
@@ -86,7 +85,7 @@ try:
     (df_multas_sujas['valor_multa'] > 20000) |
     (df_multas_sujas['valor_multa'] < 1) |
     (df_multas_sujas['ano_veiculo'] > 2027) |
-    (df_multas_sujas['data_multa'] > '2026-12-09') |
+    (df_multas_sujas['data_multa'] > pd.Timestamp.today()) |
     (df_multas_sujas['data_pagamento'] < df_multas_sujas['data_multa']) |
     ((df_multas_sujas['status_pagamento'] == 'pago') & (df_multas_sujas['data_pagamento'].isnull())) |
     ((df_multas_sujas['status_pagamento'] == 'cancelado') & (df_multas_sujas['data_pagamento'].notna())) |
